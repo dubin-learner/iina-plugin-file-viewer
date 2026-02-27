@@ -1,0 +1,47 @@
+{
+  "name": "iina-plugin-file-viewer",
+  "version": "1.0.0",
+  "description": "View files in IINA",
+  "main": "src/index.js",
+  "scripts": {
+    "serve-sidebar": "parcel serve ui/sidebar/index.html --dist-dir dist/ui/sidebar",
+    "build": "rm -rf dist && parcel build .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "qkong",
+  "license": "ISC",
+  "devDependencies": {
+    "@parcel/transformer-sass": "^2.8.3",
+    "@parcel/transformer-vue": "^2.16.4",
+    "iina-plugin-definition": "^0.0.7",
+    "path-browserify": "^1.0.1",
+    "prettier": "^2.8.8",
+    "process": "^0.11.10"
+  },
+  "dependencies": {
+    "parcel": "^2.8.3",
+    "parcel-optimizer-webview": "git+https://github.com/iina/parcel-optimizer-webview.git",
+    "video-extensions": "^2.0.0",
+    "vue": "^3.3.4"
+  },
+  "browserslist": "safari >= 9",
+  "entry": "src/index.js",
+  "targets": {
+    "main": false,
+    "sidebar": {
+      "distDir": "./dist/ui/sidebar",
+      "source": "ui/sidebar/index.html",
+      "publicUrl": "./"
+    },
+    "global": {
+      "distDir": "./dist/",
+      "source": "src/global.js",
+      "isLibrary": false
+    },
+    "entry": {
+      "distDir": "./dist/",
+      "source": "src/index.js",
+      "isLibrary": false
+    }
+  }
+}

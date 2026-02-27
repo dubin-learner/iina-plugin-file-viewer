@@ -1,0 +1,25 @@
+{
+  "name": "IINA Plugin File Viewer",
+  "identifier": "com.qkong.iina-plugin-file-viewer",
+  "version": "1.0.0",
+  "description": "View files in IINA",
+  "author": {
+    "name": "qkong",
+    "email": "996902001@qq.com",
+    "url": "https://github.com/qktechies"
+  },
+  "entry": "dist/index.js",
+  "globalEntry": "dist/global.js",
+  "permissions": [
+    "show-osd",
+    "show-alert",
+    "video-overlay",
+    "file-system"
+  ],
+  "sidebarTab": {
+    "name": "File Viewer"
+  },
+  "allowedDomains": ["*"],
+  "preferencesPage": "pref.html",
+  "preferenceDefaults": {}
+}
