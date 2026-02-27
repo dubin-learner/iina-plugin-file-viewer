@@ -2,7 +2,7 @@
 
 An IINA plugin that allows you to bookmark folders, browse directory contents, and play video files directly within IINA.
 
-一个用于 IINA 的插件，支持收藏文件夹、浏览目录内容，并直接在 IINA 中播放视频文件。
+![Demo](doc/demo.gif)
 
 ---
 
