@@ -40,9 +40,9 @@ English | [简体中文](README.zh-CN.md)
 ### Method 1: Install from Release (Recommended)
 
 1. Go to the **Releases** page of this repository.  
-2. Download the latest `.iinaplugin` file.  
+2. Download the latest `.iinaplgz` file.  
 3. Open IINA → Preferences → Plugins.  
-4. Click **Install from File...** and select the downloaded `.iinaplugin` file.  
+4. Click **Install from File...** and select the downloaded `.iinaplgz` file.  
 
 ---
 

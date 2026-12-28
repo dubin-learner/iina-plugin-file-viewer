@@ -11,10 +11,33 @@ import Path from "path-browserify"
 
 const FILENAME_BLACKLIST = ['.DS_Store', '.localized'];
 
+async function attachFileMetadata(files) {
+  if (!files.length) return;
+  try {
+    const { status, stdout } = await utils.exec("/usr/bin/stat", [
+      "-f", "%m %z", ...files.map(f => f.path)
+    ]);
+    if (status !== 0) return;
+    const lines = stdout.split("\n").filter(l => l.trim() !== "");
+    if (lines.length !== files.length) return;
+    files.forEach((f, i) => {
+      const [mtime, size] = lines[i].trim().split(/\s+/).map(Number);
+      if (!Number.isNaN(mtime)) {
+        f.modified = mtime * 1000;
+      }
+      if (!f.isDir && !Number.isNaN(size)) {
+        f.size = size;
+      }
+    });
+  } catch (err) {
+    console.error(`Error reading file metadata: ${err}`);
+  }
+}
+
 event.on("iina.window-loaded", () => {
   sidebar.loadFile("dist/ui/sidebar/index.html");
 
-  sidebar.onMessage("get-files", (data) => {
+  sidebar.onMessage("get-files", async (data) => {
     const { path, currentPath, tabId } = data;
     try {
       let files = file.list(currentPath).filter((f) => {
@@ -27,23 +50,19 @@ event.on("iina.window-loaded", () => {
         let extension = Path.extname(f.filename).toLowerCase();
         return extension && VIDEO_EXTENSIONS.indexOf(extension.substring(1)) !== -1;
       });
-      files.sort((a, b) => {
-        if (a.isDir && !b.isDir) {
-          return -1;
-        } else if (!a.isDir && b.isDir) {
-          return 1;
-        } else {
-          return a.filename.localeCompare(b.filename, undefined, { numeric: true, sensitivity: 'base' });
-        }
-      });
       for (let file of files) {
         file.path = Path.join(currentPath, file.path);
+        file.modified = 0;
+        file.size = 0;
       }
+      await attachFileMetadata(files);
       if (path !== currentPath) {
         files.unshift({
           filename: "..",
           path: Path.join(currentPath, ".."),
           isDir: true,
+          modified: 0,
+          size: 0,
         });
       }
       sidebar.postMessage("files-list", { 

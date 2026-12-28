@@ -25,6 +25,9 @@
     "vue": "^3.3.4"
   },
   "browserslist": "safari >= 9",
+  "overrides": {
+    "@lezer/lr": "1.4.12"
+  },
   "entry": "src/index.js",
   "targets": {
     "main": false,

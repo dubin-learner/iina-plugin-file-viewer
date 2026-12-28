@@ -20,9 +20,24 @@
 
     <!-- Content: File List -->
     <div class="content">
+      <div v-if="activeTab" class="sort-bar">
+        <label class="sort-label">Sort by</label>
+        <select v-model="sortBy" class="sort-select">
+          <option value="name">Name</option>
+          <option value="modified">Modified time</option>
+          <option value="size">File size</option>
+        </select>
+        <button
+          class="sort-order-btn"
+          @click="toggleSortOrder"
+          :title="sortOrder === 'asc' ? 'Ascending' : 'Descending'"
+        >
+          {{ sortOrder === 'asc' ? '↑' : '↓' }}
+        </button>
+      </div>
       <div v-if="activeTab" class="file-list">
         <div
-          v-for="item in activeTab.files"
+          v-for="item in sortedFiles"
           :key="item.path"
           class="file-item"
           :class="{'active': item.path === activePlayFilePath}"
@@ -30,6 +45,10 @@
         >
           <span class="file-icon">{{ item.isDir ? '🗂️' : '📹' }}</span>
           <span class="file-name">{{ item.filename }}</span>
+          <span v-if="!item.isDir" class="file-meta" :title="formatDateTime(item.modified)">
+            <span class="file-size">{{ formatSize(item.size) }}</span>
+            <span class="file-date">{{ formatDate(item.modified) }}</span>
+          </span>
         </div>
       </div>
       <div v-else class="empty-state">
@@ -74,18 +93,89 @@ export default {
       newFolderPath: "",
       activeTabId: null,
       activePlayFilePath: null,
+      sortBy: "name",
+      sortOrder: "asc",
       tabs: [],
     };
+  },
+  watch: {
+    sortBy() {
+      this.persistSort();
+    },
+    sortOrder() {
+      this.persistSort();
+    },
   },
   computed: {
     activeTab() {
       return this.tabs.find((t) => t.id === this.activeTabId);
+    },
+    sortedFiles() {
+      if (!this.activeTab) return [];
+      const dir = this.sortOrder === "asc" ? 1 : -1;
+      return [...this.activeTab.files].sort((a, b) => {
+        if (a.filename === "..") return -1;
+        if (b.filename === "..") return 1;
+        if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+        let diff = 0;
+        if (this.sortBy === "modified") {
+          diff = (a.modified || 0) - (b.modified || 0);
+        } else if (this.sortBy === "size") {
+          diff = (a.size || 0) - (b.size || 0);
+        }
+        if (diff !== 0) return diff * dir;
+        return a.filename.localeCompare(b.filename, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+      });
     },
     isDuplicateName() {
       return this.tabs.some((t) => t.name === this.newFolderName.trim());
     },
   },
   methods: {
+    toggleSortOrder() {
+      this.sortOrder = this.sortOrder === "asc" ? "desc" : "asc";
+    },
+    persistSort() {
+      localStorage.setItem("sortBy", this.sortBy);
+      localStorage.setItem("sortOrder", this.sortOrder);
+    },
+    loadSort() {
+      const savedBy = localStorage.getItem("sortBy");
+      const savedOrder = localStorage.getItem("sortOrder");
+      if (["name", "modified", "size"].includes(savedBy)) {
+        this.sortBy = savedBy;
+      }
+      if (["asc", "desc"].includes(savedOrder)) {
+        this.sortOrder = savedOrder;
+      }
+    },
+    formatSize(bytes) {
+      if (bytes == null || bytes <= 0) return "0 B";
+      const units = ["B", "KB", "MB", "GB", "TB"];
+      let value = bytes;
+      let i = 0;
+      while (value >= 1024 && i < units.length - 1) {
+        value /= 1024;
+        i++;
+      }
+      const fixed = i === 0 ? String(Math.round(value)) : value.toFixed(1);
+      return `${fixed} ${units[i]}`;
+    },
+    formatDate(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    },
+    formatDateTime(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${this.formatDate(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    },
     addTab() {
       const name = this.newFolderName.trim();
       if (!name || this.tabs.some(t => t.name === name)) return;
@@ -163,6 +253,7 @@ export default {
     },
   },
   mounted() {
+    this.loadSort();
     this.loadTabData();
     if (window.iina) {
       window.iina.onMessage("selected-folder", (path) => {
@@ -179,7 +270,7 @@ export default {
       });
       window.iina.onMessage("files-list", (data) => {
         const tab = this.tabs.find((t) => t.id === data.tabId);
-        if (tab) {  
+        if (tab && tab.currentPath === data.path) {
           tab.files = data.files;
         }
       });
@@ -282,6 +373,75 @@ export default {
   padding: 8px;
 }
 
+.sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  color: #aaa;
+
+  .sort-label {
+    flex-shrink: 0;
+  }
+
+  .sort-select {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bbbbbb' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")
+      no-repeat right 6px center;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ddd;
+    padding: 3px 20px 3px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    outline: none;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    &:focus {
+      border-color: rgba(255, 255, 255, 0.7);
+    }
+
+    option {
+      background: #2c2c2c;
+      color: #ddd;
+    }
+  }
+
+  .sort-order-btn {
+    flex-shrink: 0;
+    width: 26px;
+    height: 24px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    transition: all 0.2s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    &:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.7);
+    }
+  }
+}
+
 .breadcrumb {
   display: flex;
   align-items: center;
@@ -332,11 +492,25 @@ export default {
   }
 
   .file-name {
+    flex: 1;
+    min-width: 0;
     color: white;
     font-size: 13px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .file-meta {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: 8px;
+    font-size: 10px;
+    line-height: 1.3;
+    color: #999;
+    white-space: nowrap;
   }
 }
 

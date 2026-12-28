@@ -19,7 +19,5 @@
   "sidebarTab": {
     "name": "File Viewer"
   },
-  "allowedDomains": ["*"],
-  "preferencesPage": "pref.html",
-  "preferenceDefaults": {}
+  "allowedDomains": ["*"]
 }
